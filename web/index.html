@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <title>OMR Scanner</title>
+  <style>
+    /* ============================================================
+       Apple Human Interface Guidelines (iOS 17/18) Design Tokens
+       ============================================================ */
+    :root {
+      color-scheme: light dark;
+
+      /* System Backgrounds (Light) */
+      --bg-grouped: #F2F2F7;
+      --bg-surface: #FFFFFF;
+      --bg-secondary: #F2F2F7;
+      --bg-tertiary: #E5E5EA;
+      --bg-fill: rgba(120, 120, 128, 0.12);
+      --bg-fill-secondary: rgba(120, 120, 128, 0.18);
+      --bg-segmented-thumb: #FFFFFF;
+
+      /* Materials */
+      --material-bar: rgba(249, 249, 249, 0.78);
+      --material-hud: rgba(28, 28, 30, 0.72);
+      --separator: rgba(60, 60, 67, 0.16);
+      --separator-opaque: #C6C6C8;
+
+      /* Labels */
+      --label-primary: #000000;
+      --label-secondary: rgba(60, 60, 67, 0.62);
+      --label-tertiary: rgba(60, 60, 67, 0.36);
+
+      /* System Tints */
+      --blue: #007AFF;
+      --blue-bg: rgba(0, 122, 255, 0.12);
+      --green: #34C759;
+      --green-bg: rgba(52, 199, 89, 0.14);
+      --red: #FF3B30;
+      --red-bg: rgba(255, 59, 48, 0.14);
+      --orange: #FF9500;
+      --orange-bg: rgba(255, 149, 0, 0.15);
+      --teal: #30B0C7;
+
+      /* Elevation & Radius */
+      --radius-card: 16px;
+      --radius-inner: 12px;
+      --radius-pill: 9999px;
+      --shadow-thumb: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+      --shadow-sheet: 0 24px 64px rgba(0, 0, 0, 0.28);
+
+      /* Typography */
+      --font-ios: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-grouped: #000000;
+        --bg-surface: #1C1C1E;
+        --bg-secondary: #2C2C2E;
+        --bg-tertiary: #3A3A3C;
+        --bg-fill: rgba(120, 120, 128, 0.24);
+        --bg-fill-secondary: rgba(120, 120, 128, 0.34);
+        --bg-segmented-thumb: #636366;
+
+        --material-bar: rgba(28, 28, 30, 0.78);
+        --material-hud: rgba(28, 28, 30, 0.76);
+        --separator: rgba(84, 84, 88, 0.65);
+        --separator-opaque: #38383A;
+
+        --label-primary: #FFFFFF;
+        --label-secondary: rgba(235, 235, 245, 0.62);
+        --label-tertiary: rgba(235, 235, 245, 0.32);
+
+        --blue: #0A84FF;
+        --blue-bg: rgba(10, 132, 255, 0.18);
+        --green: #30D158;
+        --green-bg: rgba(48, 209, 88, 0.18);
+        --red: #FF453A;
+        --red-bg: rgba(255, 69, 58, 0.18);
+        --orange: #FF9F0A;
+        --orange-bg: rgba(255, 159, 10, 0.18);
+        --teal: #40C8E0;
+
+        --shadow-thumb: 0 3px 8px rgba(0, 0, 0, 0.36);
+        --shadow-sheet: 0 24px 64px rgba(0, 0, 0, 0.7);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-grouped);
+      color: var(--label-primary);
+      font-family: var(--font-ios);
+      font-size: 15px;
+      line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ============================================================
+       iOS Translucent Navigation Bar
+       ============================================================ */
+    .ios-navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+      background: var(--material-bar);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--separator);
+    }
+
+    .ios-navbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+    }
+
+    .nav-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .nav-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .api-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--green);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .api-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .api-pill.warn { color: var(--orange); }
+    .api-pill.err { color: var(--red); }
+
+    /* Buttons (Apple HIG 44px min touch target where interactive) */
+    button, .file-btn {
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 15px;
+      border-radius: var(--radius-inner);
+      transition: transform 0.14s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.14s ease, background-color 0.16s ease;
+      user-select: none;
+    }
+
+    button:active:not(:disabled), .file-btn:active {
+      transform: scale(0.96);
+      opacity: 0.82;
+    }
+
+    button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .ios-nav-btn {
+      min-height: 36px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .ios-nav-btn.has-key {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .ios-nav-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       Main Container & Segmented Control
+       ============================================================ */
+    .app-container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .top-toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 720px) {
+      .top-toolbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    /* Authentic UISegmentedControl */
+    .segmented-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 2px;
+      background: var(--bg-fill);
+      border-radius: 10px;
+      min-height: 36px;
+      width: 100%;
+    }
+
+    @media (min-width: 720px) {
+      .segmented-control {
+        max-width: 340px;
+      }
+    }
+
+    .segmented-control button {
+      min-height: 32px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--label-primary);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .segmented-control button.active {
+      background: var(--bg-segmented-thumb);
+      box-shadow: var(--shadow-thumb);
+    }
+
+    /* iOS Settings Toggle Row (UISwitch) */
+    .ios-switch-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-inner);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--label-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .ios-switch {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: 51px;
+      height: 31px;
+      border-radius: 999px;
+      background: var(--bg-fill-secondary);
+      cursor: pointer;
+      transition: background-color 0.22s ease;
+      flex-shrink: 0;
+      margin: 0;
+    }
+
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16), 0 1px 1px rgba(0, 0, 0, 0.08);
+      transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .ios-switch:checked {
+      background: var(--green);
+    }
+
+    .ios-switch:checked::after {
+      transform: translateX(20px);
+    }
+
+    /* ============================================================
+       Workspace Grid (Mobile Stack -> iPad/Desktop Split)
+       ============================================================ */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 920px) {
+      .workspace {
+        grid-template-columns: 1.12fr 1fr;
+        gap: 18px;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Inset Grouped Card */
+    .ios-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .ios-card-pad {
+      padding: 14px 16px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 4px 6px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--label-secondary);
+    }
+
+    /* ============================================================
+       iOS Camera Viewfinder Card
+       ============================================================ */
+    .viewfinder-card {
+      background: #000000;
+      border-radius: 22px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      min-height: 260px;
+      background: #000000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    #previewCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Floating Glassmorphic Status HUD inside Viewfinder */
+    .viewfinder-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 4;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background: var(--material-hud);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      backdrop-filter: saturate(180%) blur(16px);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: var(--radius-pill);
+      border: 0.5px solid rgba(255, 255, 255, 0.14);
+      max-width: 72%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-metrics {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hud-metrics .hud-pill {
+      max-width: none;
+    }
+
+    /* iOS Camera Shutter Controls Overlay */
+    .cam-overlay-actions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      padding: 24px 16px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.35) 65%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    /* Authentic iOS Circular Shutter Button */
+    .shutter-btn {
+      width: 68px;
+      height: 68px;
+      padding: 0;
+      border-radius: 50%;
+      background: transparent;
+      border: 4px solid #FFFFFF;
+      position: relative;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .shutter-btn::after {
+      content: "";
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      transition: transform 0.12s ease;
+    }
+
+    .shutter-btn:active::after {
+      transform: scale(0.88);
+    }
+
+    .glass-action-btn {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(44, 44, 46, 0.78);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      backdrop-filter: saturate(180%) blur(16px);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      border: 0.5px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .glass-action-btn.primary {
+      background: var(--blue);
+      border-color: transparent;
+    }
+
+    .glass-action-btn svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    /* Saved Dataset Banner below Viewfinder */
+    .saved-banner {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--green-bg);
+      color: var(--green);
+      border-radius: var(--radius-inner);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .saved-banner span {
+      color: var(--label-primary);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ============================================================
+       iOS Score Summary Card (Apple Health / Fitness Style)
+       ============================================================ */
+    .score-card {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-card);
+    }
+
+    .score-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .score-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--label-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .score-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .score-value {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--green);
+    }
+
+    .score-value.mid { color: var(--orange); }
+    .score-value.low { color: var(--red); }
+
+    .score-max {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--label-secondary);
+    }
+
+    .score-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ios-tinted-btn {
+      min-height: 36px;
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .ios-gray-btn {
+      min-height: 36px;
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-fill);
+      color: var(--label-primary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .ios-danger-btn {
+      min-height: 36px;
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      background: var(--red-bg);
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .score-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-inner);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-tile-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--label-secondary);
+    }
+
+    .stat-tile-val {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-tile.ok .stat-tile-val { color: var(--green); }
+    .stat-tile.wrong .stat-tile-val { color: var(--red); }
+    .stat-tile.total .stat-tile-val { color: var(--label-primary); }
+
+    /* ============================================================
+       Preview Warp & Legend
+       ============================================================ */
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--label-secondary);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .warp-box {
+      min-height: 160px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-inner);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    #warpPreview {
+      max-height: 280px;
+      width: auto;
+      max-width: 100%;
+      display: none;
+      border-radius: 8px;
+    }
+
+    .placeholder {
+      color: var(--label-secondary);
+      font-size: 13px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    /* ============================================================
+       Answer Grid (iOS Compact Pill Cards)
+       ============================================================ */
+    .grid-results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-height: 410px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 2px;
+    }
+
+    .q-item {
+      background: var(--bg-secondary);
+      padding: 8px 10px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .q-num {
+      color: var(--label-secondary);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .q-item.ok { background: var(--green-bg); }
+    .q-item.correct { background: var(--green-bg); }
+    .q-item.wrong { background: var(--red-bg); }
+    .q-item.empty { background: var(--bg-secondary); color: var(--label-secondary); }
+    .q-item.inactive { opacity: 0.42; }
+
+    .q-ans {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+    }
+
+    .q-key-hint {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      background: var(--blue-bg);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .q-mark-ok { color: var(--green); }
+    .q-mark-err { color: var(--red); }
+
+    /* ============================================================
+       iOS Modal Sheet (<dialog>) — Modern Web Guidance Compliant
+       ============================================================ */
+    dialog#masterKeyDialog {
+      border: none;
+      padding: 0;
+      background: var(--bg-grouped);
+      color: var(--label-primary);
+      width: min(760px, 100vw);
+      max-width: 100vw;
+      max-height: 92dvh;
+      border-radius: 20px;
+      box-shadow: var(--shadow-sheet);
+      overflow: hidden;
+      opacity: 0;
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.32s;
+      transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+      transition-behavior: allow-discrete;
+    }
+
+    @media (max-width: 767px) {
+      dialog#masterKeyDialog {
+        margin: auto 0 0 0;
+        width: 100vw;
+        border-radius: 20px 20px 0 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      dialog#masterKeyDialog {
+        transform: translateY(36px) scale(0.98);
+      }
+      @media (max-width: 767px) {
+        dialog#masterKeyDialog {
+          transform: translateY(100%);
+        }
+      }
+    }
+
+    dialog#masterKeyDialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog#masterKeyDialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: rgba(0, 0, 0, 0);
+      transition-property: background-color, display, overlay;
+      transition-duration: 0.32s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    dialog#masterKeyDialog[open]:where(:not([data-closing])) {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(0) scale(1);
+
+        @starting-style {
+          transform: translateY(36px) scale(0.98);
+        }
+      }
+
+      &::backdrop {
+        background-color: rgba(0, 0, 0, 0.48);
+
+        @starting-style {
+          background-color: rgba(0, 0, 0, 0);
+        }
+      }
+    }
+
+    @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+      dialog#masterKeyDialog[open]:where(:not([data-closing])) {
+        transform: translateY(0);
+
+        @starting-style {
+          transform: translateY(100%);
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog#masterKeyDialog,
+      dialog#masterKeyDialog::backdrop {
+        transition-duration: 0.1s;
+      }
+    }
+
+    .dlg-wrap {
+      display: flex;
+      flex-direction: column;
+      max-height: 92dvh;
+    }
+
+    .sheet-grabber {
+      width: 36px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--label-tertiary);
+      margin: 8px auto 2px;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 768px) {
+      .sheet-grabber { display: none; }
+    }
+
+    .dlg-header {
+      padding: 10px 16px 12px;
+      background: var(--material-bar);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--separator);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .dlg-header h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-align: center;
+    }
+
+    .sheet-link-btn {
+      background: transparent;
+      color: var(--blue);
+      font-size: 16px;
+      font-weight: 400;
+      padding: 6px 4px;
+      min-height: 36px;
+      justify-self: start;
+    }
+
+    .sheet-link-btn.primary {
+      font-weight: 600;
+      justify-self: end;
+    }
+
+    .dlg-body {
+      padding: 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* iOS Inset Grouped Form List */
+    .ios-list {
+      background: var(--bg-surface);
+      border-radius: var(--radius-inner);
+      overflow: hidden;
+    }
+
+    .ios-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      min-height: 44px;
+      position: relative;
+    }
+
+    .ios-list-row + .ios-list-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 0;
+      height: 0.5px;
+      background: var(--separator);
+    }
+
+    .ios-list-row label {
+      font-size: 15px;
+      color: var(--label-primary);
+      flex-shrink: 0;
+    }
+
+    .ios-list-row input {
+      border: none;
+      background: transparent;
+      color: var(--label-primary);
+      font-family: inherit;
+      font-size: 15px;
+      text-align: right;
+      flex: 1;
+      min-width: 0;
+      outline: none;
+    }
+
+    .ios-list-row input::placeholder {
+      color: var(--label-tertiary);
+    }
+
+    .mk-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mk-actions button,
+    .mk-actions .file-btn {
+      flex: 1;
+      min-width: 130px;
+      min-height: 42px;
+      border-radius: var(--radius-inner);
+      font-size: 14px;
+    }
+
+    .ios-paste-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 6px 8px 6px 14px;
+      background: var(--bg-surface);
+      border-radius: var(--radius-inner);
+    }
+
+    .ios-paste-row input {
+      border: none;
+      background: transparent;
+      color: var(--label-primary);
+      font-family: inherit;
+      font-size: 14px;
+      flex: 1;
+      min-width: 0;
+      outline: none;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .mk-status {
+      font-size: 13px;
+      color: var(--label-secondary);
+      padding: 0 4px;
+      min-height: 18px;
+    }
+
+    .mk-status.err { color: var(--red); }
+    .mk-status.ok { color: var(--green); }
+
+    .mk-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .mk-block {
+      background: var(--bg-surface);
+      border-radius: var(--radius-inner);
+      overflow: hidden;
+    }
+
+    .mk-q {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 12px;
+      position: relative;
+    }
+
+    .mk-q + .mk-q::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 12px;
+      right: 0;
+      height: 0.5px;
+      background: var(--separator);
+    }
+
+    .mk-q-num {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--label-secondary);
+      width: 28px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mk-opts {
+      display: flex;
+      gap: 5px;
+    }
+
+    .mk-opt {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--bg-fill);
+      color: var(--label-primary);
+    }
+
+    .mk-opt.selected {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+
+    .dlg-footer {
+      padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+      background: var(--material-bar);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-top: 0.5px solid var(--separator);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--label-secondary);
+      flex-shrink: 0;
+    }
+
+    video { display: none; }
+  </style>
+</head>
+<body>
+  <header class="ios-navbar">
+    <div class="ios-navbar-inner">
+      <div class="nav-brand">
+        <h1 class="nav-title">OMR Scanner</h1>
+        <div id="apiBadge" class="api-pill">Menghubungkan ke API</div>
+      </div>
+      <button id="btnMasterKey" type="button" class="ios-nav-btn" onclick="openMasterKeyModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="7.5" cy="15.5" r="4.5"></circle>
+          <path d="m21 2-9.6 9.6"></path>
+          <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+        </svg>
+        <span id="btnMasterKeyLabel">Kunci</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-container">
+    <div class="top-toolbar">
+      <div class="segmented-control" role="tablist" aria-label="Mode Pemindaian">
+        <button id="btnRealtime" type="button" role="tab" aria-selected="true" class="active" onclick="setMode('realtime')">Realtime</button>
+        <button id="btnPhoto" type="button" role="tab" aria-selected="false" onclick="setMode('photo')">Foto / Upload</button>
+      </div>
+
+      <label id="lblSaveDataset" class="ios-switch-row" for="chkSaveDataset" style="display:none;">
+        <span>Simpan ke Dataset Baru</span>
+        <input type="checkbox" id="chkSaveDataset" class="ios-switch" />
+      </label>
+    </div>
+
+    <div class="workspace">
+      <!-- Left Column: Camera Viewfinder -->
+      <div class="stack">
+        <section class="viewfinder-card" aria-label="Kamera Pemindai">
+          <div class="viewfinder-hud">
+            <div class="hud-pill" id="stText">Menyalakan Kamera...</div>
+            <div class="hud-metrics">
+              <div class="hud-pill tabular" id="stCount">0/45</div>
+              <div class="hud-pill tabular" id="stMs">-</div>
+            </div>
+          </div>
+
+          <div class="canvas-box">
+            <canvas id="previewCanvas"></canvas>
+            <div id="camOverlayActions" class="cam-overlay-actions" style="display:none;">
+              <label class="file-btn glass-action-btn" id="lblUpload">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <path d="m21 15-5-5L5 21"></path>
+                </svg>
+                Galeri
+                <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileUpload(event)" />
+              </label>
+              <button id="btnSnap" type="button" class="shutter-btn" aria-label="Jepret Kamera" onclick="capturePhoto()"></button>
+              <button id="btnResumeCam" type="button" class="glass-action-btn primary" onclick="resumeCamera()" style="display:none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                  <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+                Buka Kamera
+              </button>
+            </div>
+          </div>
+          <video id="camVideo" playsinline autoplay muted></video>
+        </section>
+
+        <div id="stSavedWrap" class="saved-banner">
+          <span>Tersimpan:</span>
+          <b id="stSaved">-</b>
+        </div>
+      </div>
+
+      <!-- Right Column: Score, Warp Preview & Answers -->
+      <div class="stack">
+        <section id="scoreCard" class="score-card" aria-label="Ringkasan Nilai">
+          <div class="score-top">
+            <div>
+              <div id="scoreKeyName" class="score-title">Master Kunci</div>
+              <div class="score-main">
+                <div id="scoreValue" class="score-value tabular">0</div>
+                <div id="scoreMax" class="score-max tabular">/ 100</div>
+              </div>
+            </div>
+            <div class="score-actions">
+              <button id="btnCopyScore" type="button" class="ios-tinted-btn" onclick="copyScoreSummary()">Salin</button>
+              <button type="button" class="ios-gray-btn" onclick="openMasterKeyModal()">Edit Kunci</button>
+            </div>
+          </div>
+          <div class="score-pills">
+            <div class="stat-tile ok">
+              <span class="stat-tile-label">Benar</span>
+              <span id="scCorrect" class="stat-tile-val tabular">0</span>
+            </div>
+            <div class="stat-tile wrong">
+              <span class="stat-tile-label">Salah</span>
+              <span id="scWrong" class="stat-tile-val tabular">0</span>
+            </div>
+            <div class="stat-tile total">
+              <span class="stat-tile-label">Soal</span>
+              <span id="scTotal" class="stat-tile-val tabular">0</span>
+            </div>
+          </div>
+        </section>
+
+        <div>
+          <div class="section-header">
+            <span class="section-title">Preview &amp; Deteksi</span>
+            <div id="legendBox" class="legend">
+              <span><i class="dot" style="background:var(--green);"></i>Terdeteksi</span>
+            </div>
+          </div>
+          <div class="ios-card ios-card-pad">
+            <div class="warp-box">
+              <span id="warpPlaceholder" class="placeholder">Arahkan kamera ke 3 blok tabel LJK</span>
+              <img id="warpPreview" alt="Preview Warp GPU" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-header">
+            <span class="section-title">Hasil Jawaban (1–45)</span>
+          </div>
+          <div class="ios-card ios-card-pad">
+            <div id="resultsList" class="grid-results"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="masterKeyDialog" closedby="any" aria-labelledby="mkDialogTitle">
+    <div class="dlg-wrap">
+      <div class="sheet-grabber" aria-hidden="true"></div>
+      <div class="dlg-header">
+        <button type="button" class="sheet-link-btn" onclick="closeMasterKeyModal()">Batal</button>
+        <h1 id="mkDialogTitle">Master Kunci</h1>
+        <button type="button" class="sheet-link-btn primary" onclick="saveMasterKeyToServer()">Simpan</button>
+      </div>
+
+      <div class="dlg-body">
+        <div class="ios-list">
+          <div class="ios-list-row">
+            <label for="mkName">Mata Pelajaran</label>
+            <input type="text" id="mkName" placeholder="Matematika XI" autofocus />
+          </div>
+          <div class="ios-list-row">
+            <label for="mkMaxScore">Skor Maksimal</label>
+            <input type="number" id="mkMaxScore" min="1" max="1000" step="1" value="100" class="tabular" />
+          </div>
+        </div>
+
+        <div class="mk-actions">
+          <button type="button" class="ios-tinted-btn" onclick="scanMasterKeyFromCamera()">Scan Kamera</button>
+          <label class="file-btn ios-tinted-btn">
+            Upload Foto
+            <input type="file" id="mkFileInput" accept="image/*" style="display:none;" onchange="scanMasterKeyFromFile(event)" />
+          </label>
+          <button type="button" class="ios-danger-btn" onclick="resetDraftMasterKey()">Kosongkan</button>
+        </div>
+
+        <div>
+          <div class="section-header">
+            <span class="section-title">Tempel Cepat (A–E)</span>
+          </div>
+          <div class="ios-paste-row">
+            <input type="text" id="mkQuickPaste" placeholder="ADBDBCEBBBC..." aria-label="Tempel Cepat Kunci Jawaban" />
+            <button type="button" class="ios-tinted-btn" onclick="applyQuickPaste()">Terapkan</button>
+          </div>
+        </div>
+
+        <div id="mkStatus" class="mk-status">Ketuk huruf A–E untuk mengatur kunci, atau ketuk lagi untuk menonaktifkan nomor soal.</div>
+        <div id="mkEditorGrid" class="mk-grid"></div>
+      </div>
+
+      <div class="dlg-footer">
+        <span>Terisi: <b id="mkFilledCount" class="tabular" style="color:var(--green);">0</b> / 45 soal</span>
+        <span>Ketuk Simpan di kanan atas</span>
+      </div>
+    </div>
+  </dialog>
+
+<script>
+const ROWS_PER_BLOCK = 15;
+const BLOCKS = 3;
+const TOTAL_QUESTIONS = ROWS_PER_BLOCK * BLOCKS;
+const OPTIONS = ['A', 'B', 'C', 'D', 'E'];
+
+let mode = 'realtime';
+let isSending = false;
+let showingStatic = false;
+let lastCorners = null;
+let renderAnimId = null;
+let scanTimerId = null;
+let currentStaticImage = null;
+let lastAnswers = [];
+let lastGrading = null;
+
+// Master Kunci state
+let masterKey = { name: '', max_score: 100, answers: {} };
+let draftMasterKey = {};
+
+const video = document.getElementById('camVideo');
+const previewCanvas = document.getElementById('previewCanvas');
+const ctx = previewCanvas.getContext('2d');
+const captureCanvas = document.createElement('canvas');
+const captureCtx = captureCanvas.getContext('2d');
+
+const apiBadge = document.getElementById('apiBadge');
+const stText = document.getElementById('stText');
+const stMs = document.getElementById('stMs');
+const stCount = document.getElementById('stCount');
+const stSavedWrap = document.getElementById('stSavedWrap');
+const stSaved = document.getElementById('stSaved');
+const camOverlayActions = document.getElementById('camOverlayActions');
+const btnSnap = document.getElementById('btnSnap');
+const btnResumeCam = document.getElementById('btnResumeCam');
+const lblUpload = document.getElementById('lblUpload');
+const lblSaveDataset = document.getElementById('lblSaveDataset');
+const chkSaveDataset = document.getElementById('chkSaveDataset');
+let saveDatasetEnabled = false;
+const warpPreview = document.getElementById('warpPreview');
+const warpPlaceholder = document.getElementById('warpPlaceholder');
+const resultsList = document.getElementById('resultsList');
+
+const btnMasterKey = document.getElementById('btnMasterKey');
+const btnMasterKeyLabel = document.getElementById('btnMasterKeyLabel');
+const scoreCard = document.getElementById('scoreCard');
+const scoreValue = document.getElementById('scoreValue');
+const scoreMax = document.getElementById('scoreMax');
+const scoreKeyName = document.getElementById('scoreKeyName');
+const scCorrect = document.getElementById('scCorrect');
+const scWrong = document.getElementById('scWrong');
+const scTotal = document.getElementById('scTotal');
+const legendBox = document.getElementById('legendBox');
+
+const masterKeyDialog = document.getElementById('masterKeyDialog');
+const mkName = document.getElementById('mkName');
+const mkMaxScore = document.getElementById('mkMaxScore');
+const mkQuickPaste = document.getElementById('mkQuickPaste');
+const mkStatus = document.getElementById('mkStatus');
+const mkEditorGrid = document.getElementById('mkEditorGrid');
+const mkFilledCount = document.getElementById('mkFilledCount');
+
+/* ============================================================
+   Modern Dialog Top-Layer Exit & Light-Dismiss Fallbacks
+   ============================================================ */
+let supportsDisplayTransition;
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+
+function supportsTopLayerExit() {
+  return window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay();
+}
+
+async function closeTopLayer(element) {
+  if (!element.open) return;
+  if (!supportsTopLayerExit()) {
+    element.setAttribute('data-closing', '');
+    const animations = element.getAnimations({ subtree: true });
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise((r) => setTimeout(r, 450)),
+      ]);
+    }
+    if (!element.hasAttribute('data-closing')) return;
+    element.removeAttribute('data-closing');
+  }
+  element.close();
+}
+
+masterKeyDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeTopLayer(masterKeyDialog);
+});
+
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  masterKeyDialog.addEventListener('pointerdown', (e) => {
+    pressedOutside = outside(e, masterKeyDialog);
+  });
+  masterKeyDialog.addEventListener('pointerup', (e) => {
+    if (pressedOutside && outside(e, masterKeyDialog)) closeTopLayer(masterKeyDialog);
+  });
+}
+
+/* ============================================================
+   Master Kunci Logic
+   ============================================================ */
+function getMasterKeyCount(ansObj = masterKey.answers) {
+  return Object.keys(ansObj || {}).length;
+}
+
+function updateMasterKeyUI() {
+  const count = getMasterKeyCount();
+  if (count > 0) {
+    btnMasterKey.className = 'ios-nav-btn has-key';
+    btnMasterKeyLabel.textContent = `Kunci (${count})`;
+    legendBox.innerHTML = `
+      <span><i class="dot" style="background:var(--green);"></i>Benar</span>
+      <span><i class="dot" style="background:var(--red);"></i>Salah</span>
+      <span><i class="dot" style="background:var(--blue);"></i>Kunci</span>
+    `;
+  } else {
+    btnMasterKey.className = 'ios-nav-btn';
+    btnMasterKeyLabel.textContent = 'Atur Kunci';
+    legendBox.innerHTML = `
+      <span><i class="dot" style="background:var(--green);"></i>Terdeteksi</span>
+    `;
+  }
+}
+
+async function loadServerConfig() {
+  try {
+    const res = await fetch('/api/config');
+    if (!res.ok) return;
+    const data = await res.json();
+    saveDatasetEnabled = Boolean(data.save_dataset_enabled);
+    lblSaveDataset.style.display = saveDatasetEnabled ? 'inline-flex' : 'none';
+    chkSaveDataset.checked = saveDatasetEnabled;
+  } catch (err) {
+    console.warn('Gagal memuat config server:', err);
+  }
+}
+
+async function loadMasterKeyFromServer() {
+  try {
+    const res = await fetch('/api/master-key');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.ok) {
+      masterKey = {
+        name: data.name || 'Master Kunci',
+        max_score: Number(data.max_score) || 100,
+        answers: data.answers || {},
+      };
+      updateMasterKeyUI();
+      if (lastAnswers.length > 0) {
+        renderAnswers(lastAnswers);
+      }
+    }
+  } catch (err) {
+    console.warn('Gagal memuat master kunci:', err);
+  }
+}
+
+function setMkStatus(text, type = '') {
+  mkStatus.textContent = text;
+  mkStatus.className = 'mk-status' + (type ? ' ' + type : '');
+}
+
+function renderMasterKeyEditor() {
+  let html = '';
+  for (let b = 0; b < BLOCKS; b++) {
+    html += '<div class="mk-block">';
+    for (let r = 0; r < ROWS_PER_BLOCK; r++) {
+      const qNum = b * ROWS_PER_BLOCK + r + 1;
+      const cur = draftMasterKey[String(qNum)] || '';
+      let optsHtml = '';
+      for (const opt of OPTIONS) {
+        const sel = cur === opt ? ' selected' : '';
+        optsHtml += `<button type="button" class="mk-opt${sel}" onclick="toggleDraftKey(${qNum}, '${opt}')">${opt}</button>`;
+      }
+      html += `<div class="mk-q"><span class="mk-q-num">${qNum}</span><div class="mk-opts">${optsHtml}</div></div>`;
+    }
+    html += '</div>';
+  }
+  mkEditorGrid.innerHTML = html;
+  mkFilledCount.textContent = getMasterKeyCount(draftMasterKey);
+}
+
+function toggleDraftKey(qNum, opt) {
+  const key = String(qNum);
+  if (draftMasterKey[key] === opt) {
+    delete draftMasterKey[key];
+  } else {
+    draftMasterKey[key] = opt;
+  }
+  renderMasterKeyEditor();
+}
+
+function openMasterKeyModal() {
+  draftMasterKey = { ...(masterKey.answers || {}) };
+  mkName.value = masterKey.name || 'Master Kunci';
+  mkMaxScore.value = masterKey.max_score || 100;
+  mkQuickPaste.value = '';
+  setMkStatus('Ketuk huruf A–E untuk mengatur kunci, atau ketuk lagi untuk menonaktifkan nomor soal.');
+  renderMasterKeyEditor();
+  masterKeyDialog.removeAttribute('data-closing');
+  masterKeyDialog.showModal();
+}
+
+function closeMasterKeyModal() {
+  closeTopLayer(masterKeyDialog);
+}
+
+function resetDraftMasterKey() {
+  draftMasterKey = {};
+  renderMasterKeyEditor();
+  setMkStatus('Semua kunci dikosongkan. Ketuk Simpan untuk menerapkan.');
+}
+
+function applyQuickPaste() {
+  const raw = (mkQuickPaste.value || '').toUpperCase().replace(/[^A-E]/g, '');
+  if (!raw) {
+    setMkStatus('Masukkan minimal 1 huruf A–E pada kolom Tempel Cepat.', 'err');
+    return;
+  }
+  const next = {};
+  const limit = Math.min(raw.length, TOTAL_QUESTIONS);
+  for (let i = 0; i < limit; i++) {
+    next[String(i + 1)] = raw[i];
+  }
+  draftMasterKey = next;
+  renderMasterKeyEditor();
+  setMkStatus(`Berhasil menerapkan ${limit} kunci dari teks. Periksa lalu ketuk Simpan.`, 'ok');
+}
+
+async function sendMasterKeyScanBlob(blob) {
+  setMkStatus('Memindai lembar master kunci di server...');
+  try {
+    const form = new FormData();
+    form.append('file', blob, 'master_kunci.jpg');
+    const res = await fetch('/api/master-key/scan', { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data.ok) {
+      setMkStatus(data.error || 'Gagal mendeteksi tabel master kunci.', 'err');
+      return;
+    }
+    draftMasterKey = data.answers || {};
+    renderMasterKeyEditor();
+    const warnMsg = (data.warnings && data.warnings.length > 0)
+      ? ` Periksa nomor ganda: ${data.warnings.join(', ')}.`
+      : '';
+    setMkStatus(`Terbaca ${data.detected_count} kunci (${data.inference_ms} ms).${warnMsg} Silakan cek lalu ketuk Simpan.`, 'ok');
+  } catch (err) {
+    setMkStatus('Gagal memindai master kunci: ' + err.message, 'err');
+  }
+}
+
+async function scanMasterKeyFromCamera() {
+  if (!video.srcObject || video.readyState < 2) {
+    setMkStatus('Kamera belum aktif. Gunakan tombol Upload Foto.', 'err');
+    return;
+  }
+  const blob = await sourceToBlob(video, video.videoWidth, video.videoHeight);
+  await sendMasterKeyScanBlob(blob);
+}
+
+async function scanMasterKeyFromFile(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  await sendMasterKeyScanBlob(file);
+}
+
+async function saveMasterKeyToServer() {
+  const payload = {
+    name: mkName.value.trim() || 'Master Kunci',
+    max_score: Number(mkMaxScore.value) || 100,
+    answers: draftMasterKey,
+  };
+  try {
+    const res = await fetch('/api/master-key', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    masterKey = {
+      name: data.name || 'Master Kunci',
+      max_score: Number(data.max_score) || 100,
+      answers: data.answers || {},
+    };
+    updateMasterKeyUI();
+    if (lastAnswers.length > 0) {
+      renderAnswers(lastAnswers);
+    }
+    closeMasterKeyModal();
+  } catch (err) {
+    setMkStatus('Gagal menyimpan master kunci: ' + err.message, 'err');
+  }
+}
+
+function copyScoreSummary() {
+  if (!lastGrading) return;
+  const text = `Nilai: ${lastGrading.score}/${lastGrading.max_score} (Benar ${lastGrading.correct}/${lastGrading.total_key}, Salah ${lastGrading.wrong})`;
+  navigator.clipboard?.writeText(text).then(() => {
+    const btn = document.getElementById('btnCopyScore');
+    btn.textContent = 'Tersalin';
+    setTimeout(() => { btn.textContent = 'Salin'; }, 1400);
+  });
+}
+
+/* ============================================================
+   Camera, Overlay & Scanning
+   ============================================================ */
+function updatePhotoButtons() {
+  camOverlayActions.style.display = mode === 'photo' ? 'flex' : 'none';
+  btnSnap.style.display = (mode === 'photo' && !showingStatic) ? 'inline-flex' : 'none';
+  lblUpload.style.display = mode === 'photo' ? 'inline-flex' : 'none';
+  btnResumeCam.style.display = (mode === 'photo' && showingStatic) ? 'inline-flex' : 'none';
+}
+
+function drawCornersOverlay(corners) {
+  if (!corners || corners.length !== 4) return;
+  ctx.save();
+  ctx.strokeStyle = '#30D158';
+  ctx.lineWidth = Math.max(3, previewCanvas.width / 250);
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(corners[0][0], corners[0][1]);
+  for (let i = 1; i < 4; i++) ctx.lineTo(corners[i][0], corners[i][1]);
+  ctx.closePath();
+  ctx.stroke();
+
+  ctx.fillStyle = '#30D158';
+  const r = Math.max(5, previewCanvas.width / 160);
+  for (const [x, y] of corners) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function startRenderLoop() {
+  if (renderAnimId) cancelAnimationFrame(renderAnimId);
+  renderVideoLoop();
+}
+
+function renderVideoLoop() {
+  if (showingStatic) {
+    renderAnimId = null;
+    return;
+  }
+  if (video.readyState >= 2) {
+    if (previewCanvas.width !== video.videoWidth || previewCanvas.height !== video.videoHeight) {
+      previewCanvas.width = video.videoWidth;
+      previewCanvas.height = video.videoHeight;
+    }
+    ctx.drawImage(video, 0, 0, previewCanvas.width, previewCanvas.height);
+    if (mode === 'realtime' && lastCorners) drawCornersOverlay(lastCorners);
+  }
+  renderAnimId = requestAnimationFrame(renderVideoLoop);
+}
+
+function sourceToBlob(sourceEl, w, h) {
+  return new Promise((resolve) => {
+    captureCanvas.width = w;
+    captureCanvas.height = h;
+    captureCtx.drawImage(sourceEl, 0, 0, w, h);
+    captureCanvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.95);
+  });
+}
+
+async function sendToAPI(blob, staticSourceEl = null, staticW = 0, staticH = 0, saveDataset = false) {
+  if (!blob) return;
+  isSending = true;
+
+  try {
+    const form = new FormData();
+    form.append('file', blob, 'frame.jpg');
+    form.append('save_dataset', saveDataset ? 'true' : 'false');
+
+    const res = await fetch('/api/scan', { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    if (data.saved_file) {
+      stSaved.textContent = `dataset_baru/${data.saved_file}`;
+      stSavedWrap.style.display = 'flex';
+    } else {
+      stSavedWrap.style.display = 'none';
+    }
+
+    if (!data.ok) {
+      lastCorners = null;
+      stText.textContent = data.status || data.error || 'Mencari 3 Blok Tabel...';
+      if (data.inference_ms) stMs.textContent = `${data.inference_ms} ms`;
+      return;
+    }
+
+    apiBadge.className = 'api-pill';
+    apiBadge.textContent = `Aktif · ${(data.device || 'GPU').toUpperCase()}`;
+    stText.textContent = `Tabel Terkunci (${Math.round(data.pose_conf * 100)}%)`;
+    stMs.textContent = `${data.inference_ms} ms`;
+    stCount.textContent = `${data.detected_count}/45`;
+
+    lastCorners = data.corners;
+
+    if (staticSourceEl) {
+      previewCanvas.width = staticW;
+      previewCanvas.height = staticH;
+      ctx.drawImage(staticSourceEl, 0, 0, staticW, staticH);
+      drawCornersOverlay(lastCorners);
+    }
+
+    if (data.warped_preview) {
+      warpPlaceholder.style.display = 'none';
+      warpPreview.style.display = 'block';
+      warpPreview.src = data.warped_preview;
+    }
+
+    lastAnswers = data.answers || [];
+    renderAnswers(lastAnswers);
+  } catch (err) {
+    apiBadge.className = 'api-pill err';
+    apiBadge.textContent = 'API Tidak Terhubung';
+    stText.textContent = 'Gagal terhubung ke server: ' + err.message;
+    console.error(err);
+  } finally {
+    isSending = false;
+  }
+}
+
+function renderAnswers(answers) {
+  const byNo = new Map(answers.map((item) => [item.no, item]));
+  const keyMap = masterKey.answers || {};
+  const totalKey = Object.keys(keyMap).length;
+  const hasKey = totalKey > 0;
+
+  let correct = 0;
+  let wrong = 0;
+  let html = '';
+
+  for (let r = 0; r < ROWS_PER_BLOCK; r++) {
+    for (let b = 0; b < BLOCKS; b++) {
+      const qNum = b * ROWS_PER_BLOCK + r + 1;
+      const item = byNo.get(qNum) || { no: qNum, answer: '-', warn: false };
+      const keyOpt = hasKey ? keyMap[String(qNum)] : null;
+
+      if (!hasKey) {
+        const cls = item.answer === '-' ? 'q-item empty' : 'q-item ok';
+        html += `<div class="${cls}"><span class="q-num">${item.no}</span><b>${item.answer}</b></div>`;
+      } else if (!keyOpt) {
+        html += `<div class="q-item inactive"><span class="q-num">${item.no}</span><span>${item.answer}</span></div>`;
+      } else if (item.answer === keyOpt) {
+        correct++;
+        html += `<div class="q-item correct"><span class="q-num">${item.no}</span><span class="q-ans"><b class="q-mark-ok">✓ ${item.answer}</b></span></div>`;
+      } else {
+        wrong++;
+        const displayAns = item.answer === '-' ? '✗' : item.answer;
+        html += `<div class="q-item wrong"><span class="q-num">${item.no}</span><span class="q-ans"><b class="q-mark-err">${displayAns}</b><span class="q-key-hint">${keyOpt}</span></span></div>`;
+      }
+    }
+  }
+
+  resultsList.innerHTML = html;
+
+  if (hasKey && answers.length > 0) {
+    const maxSc = Number(masterKey.max_score) || 100;
+    const score = Math.round((correct / totalKey) * maxSc * 100) / 100;
+    const ratio = correct / totalKey;
+    lastGrading = { score, max_score: maxSc, correct, wrong, total_key: totalKey };
+
+    scoreCard.style.display = 'flex';
+    scoreValue.textContent = Number.isInteger(score) ? String(score) : score.toFixed(1);
+    scoreValue.className = 'score-value tabular' + (ratio >= 0.75 ? '' : ratio >= 0.5 ? ' mid' : ' low');
+    scoreMax.textContent = `/ ${maxSc}`;
+    scoreKeyName.textContent = masterKey.name || 'Master Kunci';
+    scCorrect.textContent = correct;
+    scWrong.textContent = wrong;
+    scTotal.textContent = totalKey;
+  } else {
+    lastGrading = null;
+    scoreCard.style.display = 'none';
+  }
+}
+
+async function startRealtimeScanLoop() {
+  if (scanTimerId) clearInterval(scanTimerId);
+  scanTimerId = setInterval(async () => {
+    if (mode !== 'realtime' || isSending || video.readyState < 2 || masterKeyDialog.open) return;
+    const blob = await sourceToBlob(video, video.videoWidth, video.videoHeight);
+    await sendToAPI(blob, null, 0, 0, false);
+  }, 400);
+}
+
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    apiBadge.className = 'api-pill warn';
+    apiBadge.textContent = 'Kamera Perlu HTTPS';
+    stText.textContent = 'Gunakan Galeri / Upload Foto';
+    return false;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+    stText.textContent = 'Siap Memindai';
+    return true;
+  } catch (err) {
+    apiBadge.className = 'api-pill warn';
+    apiBadge.textContent = 'Kamera Nonaktif';
+    stText.textContent = 'Gunakan Galeri / Upload Foto';
+    console.warn('Camera error:', err);
+    return false;
+  }
+}
+
+async function setMode(newMode) {
+  mode = newMode;
+  showingStatic = false;
+  currentStaticImage = null;
+  lastCorners = null;
+
+  const btnRealtime = document.getElementById('btnRealtime');
+  const btnPhoto = document.getElementById('btnPhoto');
+  btnRealtime.classList.toggle('active', mode === 'realtime');
+  btnPhoto.classList.toggle('active', mode === 'photo');
+  btnRealtime.setAttribute('aria-selected', String(mode === 'realtime'));
+  btnPhoto.setAttribute('aria-selected', String(mode === 'photo'));
+  updatePhotoButtons();
+
+  if (mode === 'realtime') {
+    stSavedWrap.style.display = 'none';
+    if (!video.srcObject) await startCamera();
+    if (video.srcObject) {
+      startRenderLoop();
+      startRealtimeScanLoop();
+    }
+  } else {
+    if (scanTimerId) {
+      clearInterval(scanTimerId);
+      scanTimerId = null;
+    }
+    if (!video.srcObject && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      await startCamera();
+    }
+    if (video.srcObject) {
+      startRenderLoop();
+      stText.textContent = 'Bidik LJK lalu tekan tombol jepret';
+    } else {
+      stText.textContent = 'Pilih foto dari Galeri';
+    }
+  }
+}
+
+async function resumeCamera() {
+  showingStatic = false;
+  currentStaticImage = null;
+  lastCorners = null;
+  updatePhotoButtons();
+
+  if (!video.srcObject) {
+    const ok = await startCamera();
+    if (!ok) return;
+  }
+  startRenderLoop();
+  stText.textContent = 'Bidik LJK lalu tekan tombol jepret';
+}
+
+async function capturePhoto() {
+  if (isSending) return;
+  if (!video.srcObject || video.readyState < 2) {
+    stText.textContent = 'Kamera belum siap';
+    return;
+  }
+  showingStatic = true;
+  updatePhotoButtons();
+  stText.textContent = 'Memproses jepretan...';
+
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  const blob = await sourceToBlob(video, w, h);
+
+  previewCanvas.width = w;
+  previewCanvas.height = h;
+  ctx.drawImage(captureCanvas, 0, 0, w, h);
+
+  await sendToAPI(blob, captureCanvas, w, h, saveDatasetEnabled && chkSaveDataset.checked);
+}
+
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  showingStatic = true;
+  updatePhotoButtons();
+  stText.textContent = 'Mengirim foto...';
+
+  const img = new Image();
+  img.onload = async () => {
+    currentStaticImage = img;
+    previewCanvas.width = img.width;
+    previewCanvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+
+    await sendToAPI(file, img, img.width, img.height, saveDatasetEnabled && chkSaveDataset.checked);
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+  e.target.value = '';
+}
+
+async function init() {
+  await Promise.all([loadServerConfig(), loadMasterKeyFromServer()]);
+  const camOk = await startCamera();
+  if (camOk) {
+    startRenderLoop();
+    startRealtimeScanLoop();
+  } else {
+    setMode('photo');
+  }
+}
+
+init();
+</script>
+</body>
+</html>

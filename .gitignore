@@ -1,0 +1,32 @@
+# --- Keamanan & Sertifikat ---
+certs/
+*.pem
+*.key
+*.crt
+.env
+
+# --- Dataset & Hasil Debug OMR ---
+debug_autolabel/
+full_sheets/
+raw_crops/
+raw_sheets/
+sorted_dataset/
+dataset_baru/
+master*
+
+# --- File Model Machine Learning ---
+
+
+# --- Lingkungan Python & Conda ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# --- File Sistem & Editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
